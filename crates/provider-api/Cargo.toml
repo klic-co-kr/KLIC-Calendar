@@ -1,0 +1,16 @@
+[package]
+name = "provider-api"
+version = "0.1.0"
+edition = "2021"
+
+# PRD §7: provider-api 허용 의존 = domain (+trait용 async-trait). 특정 Provider SDK 금지.
+# chrono 타입은 domain 재수출(`domain::chrono`)로만 쓴다 — 직접 의존 금지(§7 정합).
+[dependencies]
+domain = { path = "../domain" }
+async-trait = "0.1"
+serde = { version = "1", features = ["derive"] }
+
+# [dev-dependencies] — 테스트 전용. 런타임 의존 경계(PRD §7: domain·async-trait·
+# serde뿐)는 불변이다. serde 파생(roundtrip) 검증에만 쓴다 — domain crate 선례.
+[dev-dependencies]
+serde_json = "1"

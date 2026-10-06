@@ -1,0 +1,22 @@
+[package]
+name = "application"
+version = "0.1.0"
+edition = "2021"
+
+# PRD §7: application 허용 = domain + port interfaces(provider-api·storage 포함).
+# Dioxus·구체 HWND/NSWindow·특정 Provider SDK 금지. async runtime 최소 — std::thread 선호(§7.1).
+[dependencies]
+domain = { path = "../domain" }
+provider-api = { path = "../provider-api" }
+storage = { path = "../storage" }
+serde = { version = "1", features = ["derive"] }
+# 판정 기록(뼈대 고정 목록 밖 최소 추가): settings 경계의 값 캐리어인
+# serde_json::Value는 storage 공개 API가 이미 노출하는 타입이라 application이
+# storage를 통과하려면 명명이 불가피하다. workspace 기존 의존(storage 직접
+# 의존)으로 새 유입이 없고 PRD §7 금지 목록(Dioxus/SDK/OS/async runtime)과
+# 무관한 직렬화 캐리어다. 상위 세션 승인 대상으로 보고한다.
+serde_json = "1"
+thiserror = "2"
+
+[dev-dependencies]
+tempfile = "3"

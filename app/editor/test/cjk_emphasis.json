@@ -1,0 +1,7 @@
+[
+  { "src": "**강조**다음", "strong": true },
+  { "src": "**「인용」**이다", "strong": false },
+  { "src": "**強調。**次", "strong": false },
+  { "src": "前**强调**后", "strong": true },
+  { "src": "**한글** 띄어쓰기", "strong": true }
+]

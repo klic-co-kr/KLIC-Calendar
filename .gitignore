@@ -1,0 +1,54 @@
+# ── secrets / local credentials (절대 커밋 금지) ──
+google-credentials.json
+kakao-credentials.json
+ms-credentials.json
+notion-credentials.json
+# 빌드 타임 OAuth 클라이언트 ID 주입(.env.example만 커밋)
+.env
+# app-update.yml (publish secret 토큰이 들어감)
+app-update.yml
+
+# ── dependencies ──
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ── build / packaging outputs ──
+build/
+dist/
+out/
+electron-builder/
+
+# ── logs / data ──
+*.log
+*.lck
+
+# ── macOS ──
+.DS_Store
+
+# ── editor ──
+.vscode/
+.idea/
+
+# ── effort-router task state (커밋하지 않음) ──
+docs/task-id/
+
+# ── Rust ──
+target/
+
+# ── 빌드 산출물 ──
+spike/**/*.exe
+
+# 비-Windows 개발 데이터 루트(context.rs data_dir 폴백)
+calendar-rs-data/
+
+# claude-mem이 다른 프로젝트 경로 컨텍스트를 생성한 산물 — 실소스 아님
+KLIC-Image/
+
+# claude-mem 자동 생성 컨텍스트·스냅샷 산물 — 실소스 아님
+Calendar/
+ref/Calendar/
+memory/
+**/CLAUDE.md
+!/CLAUDE.md

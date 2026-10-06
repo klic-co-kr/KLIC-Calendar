@@ -1,0 +1,24 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/domain",
+    "crates/provider-api",
+    "crates/storage",
+    "crates/provider-ics",
+    "crates/provider-caldav",
+    "crates/provider-google",
+    "crates/provider-google-tasks",
+    "crates/provider-microsoft",
+    "crates/application",
+    "crates/tooling",
+    "crates/ai",
+    "crates/migration",
+    "app",
+    "crates/platform",
+    "crates/platform-macos",
+]
+
+# Phase별 crate 추가 계획 (PRD §6):
+#   Phase 2: crates/storage, crates/migration
+#   Phase 3: crates/provider-ics, provider-google, provider-google-tasks, provider-microsoft (+v1.x caldav, v2+ notion)
+#   Phase 4+: crates/application, crates/integrations, crates/platform-windows, app/

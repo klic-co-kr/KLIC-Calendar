@@ -1,0 +1,17 @@
+[package]
+name = "domain"
+version = "0.1.0"
+edition = "2021"
+
+# PRD §7 의존성 규칙: chrono·serde·uuid 계열만 허용 (Dioxus/HTTP/DB/OS API 금지)
+[dependencies]
+chrono = { version = "0.4", features = ["serde"] }
+chrono-tz = "0.10"
+serde = { version = "1", features = ["derive"] }
+ulid = { version = "1", features = ["serde"] }
+
+# [dev-dependencies] — 테스트 전용. 런타임 의존 경계(PRD §4.1/§29: Dioxus/
+# HTTP/DB/OS API 금지)는 불변이다. serde 파생(roundtrip·불변식 파서 거부)
+# 검증에만 쓴다.
+[dev-dependencies]
+serde_json = "1"

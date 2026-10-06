@@ -1,0 +1,16 @@
+[package]
+name = "storage"
+version = "0.1.0"
+edition = "2021"
+
+# PRD §7: storage 허용 의존 = domain + SQLite. Dioxus/Provider SDK 금지.
+# async는 §7.1: rusqlite는 동기 API — spawn_blocking 래퍼에서만 async 경계 통과.
+[dependencies]
+domain = { path = "../domain" }
+rusqlite = { version = "0.32", features = ["bundled", "serde_json"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+
+[dev-dependencies]
+tempfile = "3"

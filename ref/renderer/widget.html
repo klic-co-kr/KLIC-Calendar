@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<title>PlanB Widget</title>
+<link rel="preload" href="fonts/Pretendard-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/Pretendard-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  @font-face{font-family:'Pretendard';font-weight:500;font-style:normal;font-display:swap;src:url('fonts/Pretendard-Medium.woff2') format('woff2');}
+  @font-face{font-family:'Pretendard';font-weight:700;font-style:normal;font-display:swap;src:url('fonts/Pretendard-Bold.woff2') format('woff2');}
+  @font-face{font-family:'Pretendard';font-weight:800;font-style:normal;font-display:swap;src:url('fonts/Pretendard-ExtraBold.woff2') format('woff2');}
+  @font-face{font-family:'PBEmoji';src:local('Apple Color Emoji'),local('Segoe UI Emoji'),local('Noto Color Emoji');unicode-range:U+203C,U+2049,U+20E3,U+2139,U+2194-2199,U+21A9-21AA,U+231A-231B,U+2328,U+23CF,U+23E9-23F3,U+23F8-23FA,U+24C2,U+25AA-25AB,U+25B6,U+25C0,U+25FB-25FE,U+2600-26FF,U+2700-27BF,U+2934-2935,U+2B00-2B55,U+3030,U+303D,U+3297,U+3299,U+FE0F,U+1F000-1FAFF,U+1F1E6-1F1FF;}
+
+  /* ---- 테마 토큰 (앱이 런타임에 --accent 주입) · 앱 월뷰와 동일 색 체계 ---- */
+  :root{
+    --accent:#5B6CF0; --text:#2A2E3D; --text2:#3A3F4E; --muted:#9499AB; --faint:#C2C7D4;
+    --card:#F4F6FB; --accentSoft:#EEF0FE; --line:#EEF0F6; --grid:#F1F3F8;
+    --sun:#E0686B; --sat:#5B9BE5; --panel:#FFFFFF; --surface:#FBFCFE;
+    --panelRGB:255,255,255; --bgA:.86; /* 배경 틴트: 패널색 RGB + 알파(슬라이더). 글자는 항상 불투명 → 가독성 */
+  }
+  [data-theme="dark"]{
+    --accent:#7C8BF5; --text:#E8EAF2; --text2:#C8CCD6; --muted:#8A90A6; --faint:#5A6275;
+    --card:#2A3042; --accentSoft:#2E3550; --line:#333A4D; --grid:#2A3040;
+    --sun:#E77B7E; --sat:#6FA8E8; --panel:#1B1E27; --surface:#20242F;
+    --panelRGB:20,23,32; --bgA:.82;
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html,body{ height:100%; }
+  body{ font-variant-numeric:tabular-nums; font-family:'PBEmoji','Pretendard',-apple-system,'Segoe UI',system-ui,sans-serif; background:transparent; overflow:hidden;
+    user-select:none; -webkit-user-select:none; cursor:default; } /* 위젯은 드래그=창 이동만. 텍스트 선택 부작용 차단 */
+
+  /* ---- shell (glass) ---- */
+  .widget{
+    -webkit-app-region:drag;
+    container-type:inline-size;
+    /* 창 안쪽 2px로 들여서 배치 → 외곽선이 창 가장자리에서 잘리지 않음(투명 프레임리스 창 대응) */
+    position:absolute; inset:2px;
+    border-radius:15px;
+    /* 반투명 틴트 배경: 바탕화면이 은은히 비치되 글자·일정은 불투명 유지 → 밝은/어두운 바탕 모두 가독. 슬라이더=--bgA */
+    background:rgba(var(--panelRGB), var(--bgA));
+    border:1px solid var(--grid); /* 외곽선 = 셀 그리드와 동일 색·굵기, 라운드 */
+    box-shadow:0 20px 50px -18px rgba(10,14,30,.5);
+    color:var(--text);
+    display:flex; flex-direction:column; overflow:hidden;
+    padding:13px 15px 15px;
+  }
+  .widget[data-theme="dark"]{ box-shadow:0 20px 50px -18px rgba(0,0,0,.6); }
+  .widget[data-flat]{ border-color:transparent; } /* 단색 모드: 외곽선 제거(솔리드 카드), 격자선은 --grid로 옅게, 섀도 유지 */
+  .widget[data-locked] .nav, .widget[data-locked] .ctl{ display:none; } /* 배경화면 모드: 이동버튼·닫기 숨김(어차피 클릭 통과라 무반응) */
+  .no-drag,.hd button,.ctl button,.grid,.peek{ -webkit-app-region:no-drag; } /* 그리드 콘텐츠 전체 상호작용(스크롤·클릭) 가능 — 드래그 이동은 헤더 빈 영역 */
+
+  /* ---- header ---- */
+  .hd{ display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+  .title{ font-size:clamp(15px,5cqw,17px); font-weight:800; letter-spacing:-.02em; white-space:nowrap; }
+  .nav{ display:flex; align-items:center; gap:2px; }
+  .hd button{ width:26px; height:26px; border:none; background:transparent; border-radius:7px; color:var(--muted); cursor:pointer; display:flex; align-items:center; justify-content:center; }
+  .hd button:hover{ background:var(--card); color:var(--text); }
+  .today{ width:auto!important; padding:0 10px; font-size:12px; font-weight:700; }
+  .sp{ flex:1; }
+  .ctl{ display:flex; align-items:center; gap:2px; opacity:.4; transition:opacity .18s; }
+  .widget:hover .ctl{ opacity:1; }
+  .ctl button{ width:26px; height:26px; border:none; background:transparent; border-radius:7px; color:var(--muted); cursor:pointer; display:flex; align-items:center; justify-content:center; }
+  .ctl button:hover{ background:var(--card); color:var(--text); }
+  .ctl .on{ color:var(--accent); }
+
+  /* ---- weekday row (앱 월뷰 헤더와 동일) ---- */
+  .dow{ display:grid; grid-template-columns:repeat(7,1fr); border-bottom:1px solid var(--grid); }
+  .dow span{ text-align:center; font-size:12px; font-weight:700;  color:var(--muted); padding:8px 0; }
+  .dow span.s{ color:var(--sun); } .dow span.t{ color:var(--sat); }
+
+  /* ---- grid (앱 월뷰처럼: 셀 경계선 + 주 단위 이벤트 바) ---- */
+  .grid{ flex:1; display:flex; flex-direction:column; min-height:0; }
+  .wk{ position:relative; flex:1; display:grid; grid-template-columns:repeat(7,1fr); border-bottom:1px solid var(--grid); min-height:0; }
+  .wk:last-child{ border-bottom:none; }
+  .cell{ position:relative; border-left:1px solid var(--grid); cursor:pointer; overflow:hidden; transition:background .12s; min-width:0; }
+  .cell:first-child{ border-left:none; }
+  /* ⚠️ 격자 칸의 hover 는 «반투명»이라야 한다. 위젯은 사용자가 고른 배경(그라데이션·단색·유리) 위에
+     떠 있어서 불투명 --surface 를 깔면 그 칸만 흰 블록으로 도려낸 것처럼 보인다. 게다가 프레임리스
+     상시표시 창은 커서가 빠르게 나갈 때 mouseout 을 놓쳐 hover 가 «남는다» — 그러면 아무 날짜 하나가
+     흰 카드로 굳어 「이게 무슨 표시지?」가 된다(실제 신고). 격자선(--grid)과 같은 밝기 기반 처리로 맞춘다. */
+  .cell:hover{ background:var(--hover, rgba(0,0,0,.06)); }
+  .cell.sel{ background:var(--accentSoft); }
+  .dn{ height:23px; display:flex; align-items:center; justify-content:center; }
+  .dn b{ min-width:22px; height:22px; display:flex; align-items:center; justify-content:center; border-radius:50%; font-size:12px; font-weight:700; color:var(--text); padding:0 4px; }
+  .cell.sun .dn b{ color:var(--sun); } .cell.sat .dn b{ color:var(--sat); }
+  .cell.out .dn b{ color:var(--faint); } .cell.out{ opacity:.62; }
+  .cell.today .dn b{ background:var(--accent); color:#fff; font-weight:700; }
+  .more{ position:absolute; left:4px; right:4px; height:16px; display:flex; align-items:center; padding:0 5px; border-radius:5px; font-size:11px; font-weight:700; color:var(--muted); cursor:pointer; z-index:2; }
+  .more:hover{ background:var(--card); color:var(--text2); }
+
+  /* 주 단위 이벤트 바(절대배치): 종일/다일=꽉 찬 색 바, 시간=칩 */
+  .mbar{ position:absolute; height:18px; border-radius:5px; display:flex; align-items:center; gap:4px; padding:0 6px; font-size:11px; line-height:1; overflow:hidden; white-space:nowrap; cursor:pointer; z-index:3; box-sizing:border-box; }
+  .mbar .t{ overflow:hidden; text-overflow:ellipsis; }
+  .mbar.fill{ color:#fff; font-weight:700; }
+  .mbar.chip{ color:var(--text2); font-weight:500; }
+  .mbar.chip:hover{ background:var(--surface); }
+  .mbar .sq{ width:8px; height:8px; border-radius:3px; flex:none; }
+  .mbar .tm{ color:var(--muted); flex:none; font-size:11px; }
+
+  /* +N 팝업(앱 day-peek 대응) */
+  .peek{ position:fixed; z-index:50; min-width:180px; max-width:260px; max-height:300px; overflow-y:auto; background:var(--panel); border:1px solid var(--line); border-radius:12px; box-shadow:0 18px 44px -14px rgba(10,14,30,.5); padding:8px; }
+  .peekhd{ font-size:12px; font-weight:800; color:var(--text); padding:4px 6px 8px; }
+  .peekrow{ display:flex; align-items:center; gap:7px; padding:6px; border-radius:7px; cursor:pointer; }
+  .peekrow:hover{ background:var(--surface); }
+  .peekrow .sq{ width:9px; height:9px; border-radius:3px; flex:none; }
+  .peekrow .pt{ font-size:11px; color:var(--muted); flex:none; min-width:38px; }
+  .peekrow .pn{ font-size:12px; color:var(--text2); font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+  /* ---- 미니 캘린더 ---- */
+  .mini{ flex:1; display:flex; flex-direction:column; gap:2px; min-height:0; }
+  .mrow{ display:grid; grid-template-columns:repeat(7,1fr); }
+  .mrow:not(.mdow){ flex:1; }
+  .mdow span{ text-align:center; font-size:11px; font-weight:700; color:var(--muted); padding:3px 0; }
+  .mdow span.s{ color:var(--sun); } .mdow span.t{ color:var(--sat); }
+  .mcell{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; cursor:pointer; border-radius:8px; }
+  .mcell:hover{ background:var(--hover, rgba(0,0,0,.06)); }
+  .mcell b{ font-size:12px; font-weight:700; color:var(--text); width:22px; height:22px; display:flex; align-items:center; justify-content:center; border-radius:50%; }
+  .mcell.sun b{ color:var(--sun); } .mcell.sat b{ color:var(--sat); }
+  .mcell.out b{ color:var(--faint); } .mcell.out{ opacity:.6; }
+  .mcell.today b{ background:var(--accent); color:#fff; font-weight:700; }
+  .mdots{ display:flex; gap:2px; height:5px; align-items:center; }
+  .mdots i{ width:4px; height:4px; border-radius:50%; flex:none; }
+
+  /* ---- 아젠다 ---- */
+  .agenda{ flex:1; min-height:0; overflow-y:auto; width:100%; padding:2px 2px 8px; }
+  .agenda::-webkit-scrollbar{ width:6px; } .agenda::-webkit-scrollbar-thumb{ background:var(--grid); border-radius:3px; }
+  .agday{ display:flex; align-items:baseline; gap:7px; padding:9px 4px 3px; position:sticky; top:0; background:rgba(var(--panelRGB), var(--bgA)); }
+  .agday .agdd{ font-size:15px; font-weight:800; color:var(--text); }
+  .agday.t .agdd{ color:var(--accent); }
+  .agday .agdw{ font-size:11px; font-weight:700; color:var(--muted); }
+  .agrow{ display:flex; align-items:center; gap:8px; padding:6px; border-radius:8px; cursor:pointer; }
+  .agrow:hover{ background:var(--surface); }
+  .agrow .agsq{ width:9px; height:9px; border-radius:3px; flex:none; }
+  .agrow .agtm{ font-size:11px; color:var(--muted); flex:none; min-width:42px; }
+  .agrow .agtt{ font-size:13px; color:var(--text2); font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .agrow.past{ opacity:.45; }
+  .agrow.cur{ background:var(--accentSoft); }
+  .agrow.cur .agtt{ font-weight:800; color:var(--text); }
+  /* 현재 시각 표시선(붉은색) */
+  .agnow{ display:flex; align-items:center; gap:7px; padding:1px 6px; margin:3px 0; }
+  .agnow .agnowlbl{ font-size:11px; font-weight:800;  color:#E0575B; flex:none; }
+  .agnow .agnowbar{ flex:1; height:2px; border-radius:1px; background:#E0575B; }
+  .agempty{ flex:1; display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:13px; }
+
+  @container (max-width:440px){ .widget{ padding:11px 12px 12px; } .dow span{ font-size:11px; padding:6px 0; } }
+</style>
+</head>
+<body>
+<div class="widget" id="app" data-theme="light">
+  <div class="hd">
+    <div class="title" id="title"></div>
+    <div class="nav">
+      <button id="prev" title="이전 달"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <button class="today" id="today">오늘</button>
+      <button id="next" title="다음 달"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button>
+    </div>
+    <div class="sp"></div>
+    <div class="ctl">
+      <button id="btnClose" title="닫기"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+    </div>
+  </div>
+  <div class="dow" id="dow"><span class="s">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="t">토</span></div>
+  <div class="grid" id="grid"></div>
+</div>
+<div id="peek" class="peek" style="display:none"></div>
+
+<script>
+const api = window.electronAPI || {};
+const Q = new URLSearchParams(location.search);
+const WID = Q.get('id');
+let theme = Q.get('theme') || 'light';
+let accent = Q.get('accent') || '';
+const KINDS=['month','mini','agenda'];
+let kind = KINDS.includes(Q.get('kind')) ? Q.get('kind') : 'month';
+let flat = Q.get('flat') === '1';           // 단색 모드
+let bgColor = Q.get('bgColor') || '#FFFFFF'; // 단색 모드 배경색
+let locked = Q.get('locked') === '1';        // 배경화면 모드(마우스 통과) → 이동버튼 등 숨김
+
+const app = document.getElementById('app');
+const $ = (id) => document.getElementById(id);
+const DOWS = ['일','월','화','수','목','금','토'];
+
+let events = [];
+let use24 = true; // 앱의 t24 설정을 피드로 받아 반영(12/24시간제 통일)
+let focusMonth = new Date(); focusMonth.setDate(1);
+let selDay = new Date(); // 선택일(기본 오늘)
+let userNav = false; // 사용자가 이전/다음으로 이동했는지. false면 자정 넘어가면 자동으로 현재 월 따라감(롤오버)
+
+function hexRgb(h){ h=String(h||'').replace('#',''); if(h.length===3) h=h.split('').map(c=>c+c).join(''); const n=parseInt(h,16); return isNaN(n)?null:[(n>>16)&255,(n>>8)&255,n&255]; }
+function applyTheme(){
+  if(accent) document.documentElement.style.setProperty('--accent', accent); // 앱 강조색 상속
+  const rgb = flat ? hexRgb(bgColor) : null;
+  if(flat && rgb){ // 단색 모드: 고른 배경색 + 배경 밝기로 글자 대비 자동 전환(어두운 색도 가독)
+    const lum=(0.299*rgb[0]+0.587*rgb[1]+0.114*rgb[2])/255;
+    app.setAttribute('data-theme', lum<0.5?'dark':'light');
+    app.setAttribute('data-flat','1');
+    app.style.setProperty('--panelRGB', rgb.join(','));               // 배경 = 고른 색(투명도 --bgA는 그대로 적용)
+    app.style.setProperty('--grid', lum<0.5?'rgba(255,255,255,.10)':'rgba(0,0,0,.07)'); // 격자선 옅게(각블럭 완화)
+    app.style.setProperty('--hover', lum<0.5?'rgba(255,255,255,.14)':'rgba(0,0,0,.07)');  // 칸 hover 도 배경 위에 «얹히게»
+  } else { // 유리 모드(기본): 앱 테마 따름
+    let t = theme; if(t==='system'){ try{ t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark':'light'; }catch(_){ t='light'; } }
+    app.setAttribute('data-theme', t);
+    app.removeAttribute('data-flat');
+    app.style.removeProperty('--panelRGB'); app.style.removeProperty('--grid');
+    app.style.setProperty('--hover', t==='dark'?'rgba(255,255,255,.14)':'rgba(0,0,0,.06)'); // 유리 모드도 반투명(불투명이면 배경이 도려내진다)
+  }
+}
+// 배경 투명도(틴트 알파, --bgA) — 값은 설정 > 위젯 슬라이더에서 조절하고 IPC로 수신·적용.
+function applyBgA(pct){ const a=Math.max(20, Math.min(100, pct||86))/100; app.style.setProperty('--bgA', String(a)); }
+function applyLocked(){ if(locked) app.setAttribute('data-locked','1'); else app.removeAttribute('data-locked'); } // 배경화면 모드 → 이동버튼 숨김
+
+function pad(n){ return String(n).padStart(2,'0'); }
+function ymd(d){ return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
+function parseYmd(s){ const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); }
+function sameDay(a,b){ return a&&b&&a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate(); }
+function esc(s){ return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+// 이벤트 = 앱(메인창)이 넘겨준 피드. 색(_eventDot: 일정색/계정색)·필터(_visibleEventsRange)가 앱과 동일.
+// 위젯은 더 이상 자체 조회하지 않음 → 앱과 항상 일치.
+function hydrateFeed(feed){
+  if(feed && !Array.isArray(feed)){ use24 = feed.t24!==false; feed = feed.events||[]; } // {events, t24} 언랩
+  events=(feed||[]).map(e=>({
+    key:e.key, title:e.title||'(제목 없음)', allDay:!!e.allDay,
+    date:parseYmd(e.date), endDate:parseYmd(e.endDate||e.date),
+    startH:(e.startH!=null?e.startH:null), endH:(e.endH!=null?e.endH:null),
+    color:e.color||'#5B6CF0', loc:e.loc||''
+  }));
+  render();
+}
+function requestFeed(){ if(api.widget && api.widget.requestFeed) api.widget.requestFeed(); }
+if(api.widget && api.widget.onFeed) api.widget.onFeed(hydrateFeed);
+
+function evOnDay(d){ const dm=new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime();
+  return events.filter(e=>{ const s=new Date(e.date.getFullYear(),e.date.getMonth(),e.date.getDate()).getTime(); const enD=e.endDate||e.date; const em=new Date(enD.getFullYear(),enD.getMonth(),enD.getDate()).getTime(); return dm>=s && dm<=em; })
+    .sort((a,b)=>(b.allDay?1:0)-(a.allDay?1:0)||(a.startH||0)-(b.startH||0)); }
+function gotoMonth(delta){ userNav=true; focusMonth=new Date(focusMonth.getFullYear(),focusMonth.getMonth()+delta,1); render(); }
+function gotoToday(){ userNav=false; focusMonth=new Date(); focusMonth.setDate(1); selDay=new Date(); render(); }
+
+// ---------- 렌더 (월뷰: 앱처럼 주 단위 이벤트 바 + 크기별 밀도) ----------
+const DAYNUM_H=23, LANE_H=20, PEEK_RES=16; // 셀 상단 날짜 높이 · 레인 높이 · +N 예약 높이
+function dayMs(d){ return new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime(); }
+function colOf(d, weekStart){ return Math.round((dayMs(d)-dayMs(weekStart))/864e5); }
+function fmtShort(h){ if(h==null) return ''; let hh=Math.floor(h), mm=Math.round((h-hh)*60); if(mm===60){hh++;mm=0;}
+  if(use24) return hh+':'+pad(mm);
+  const ap=hh<12?'오전':'오후'; let h12=hh%12||12; return ap+' '+h12+':'+pad(mm); } // 앱과 동일 12시간제
+
+// 한 주(7일)의 이벤트를 레인에 배치. capacity 초과분은 per-day overflow(+N).
+function weekLayout(days, capacity){
+  const w0=dayMs(days[0]), w6=dayMs(days[6]);
+  const segs=[];
+  events.forEach(e=>{ const es=dayMs(e.date), ee=dayMs(e.endDate||e.date);
+    if(ee<w0 || es>w6) return;
+    const s=Math.max(0, colOf(e.date, days[0])), en=Math.min(6, colOf(e.endDate||e.date, days[0]));
+    segs.push({ e, s:Math.max(0,s), en:Math.min(6,en), bar:(e.allDay || ee>es), startH:e.startH });
+  });
+  // 종일/다일 먼저(위쪽), 그다음 시작일·시간 순
+  segs.sort((a,b)=> (a.bar!==b.bar ? (a.bar?-1:1) : (a.s!==b.s ? a.s-b.s : (a.startH||0)-(b.startH||0))));
+  const lanes=[];
+  segs.forEach(seg=>{ let L=0; for(;;){ const occ=lanes[L]||(lanes[L]=[]); if(occ.every(o=> seg.en<o.s || seg.s>o.en)){ seg.lane=L; occ.push({s:seg.s,en:seg.en}); break; } L++; } });
+  const overflow=[0,0,0,0,0,0,0]; const visible=[];
+  segs.forEach(seg=>{ if(seg.lane<capacity) visible.push(seg); else for(let c=seg.s;c<=seg.en;c++) overflow[c]++; });
+  return { visible, overflow };
+}
+// 셀 높이에 맞춰 표시 가능한 레인 수(=이벤트 줄 수). 위젯이 커질수록 더 많이 보임(#4).
+function computeCapacity(){
+  const gh=$('grid').clientHeight||0; if(!gh) return 3;
+  return Math.max(0, Math.floor((gh/6 - DAYNUM_H - PEEK_RES)/LANE_H));
+}
+// 자동 팔로우: 사용자가 이동 안 했으면 월 롤오버 시 현재 월로 따라감(오늘 강조는 render 내 new Date로 항상 최신)
+function refreshToday(){ if(userNav) return; const t=new Date();
+  if(t.getFullYear()!==focusMonth.getFullYear() || t.getMonth()!==focusMonth.getMonth()) focusMonth=new Date(t.getFullYear(),t.getMonth(),1); }
+// 종류(kind)별 디스패처
+function render(){ applyTheme(); refreshToday();
+  $('dow').style.display = (kind==='month') ? '' : 'none'; // 공용 요일 헤더는 월뷰만(미니는 자체 요일행, 아젠다는 없음)
+  if(kind==='mini') return renderMini(); if(kind==='agenda') return renderAgenda(); return renderMonth(); }
+
+function renderMonth(){
+  const today=new Date();
+  $('title').textContent = `${focusMonth.getFullYear()}년 ${focusMonth.getMonth()+1}월`;
+  const first=new Date(focusMonth.getFullYear(),focusMonth.getMonth(),1);
+  const gStart=new Date(first); gStart.setDate(1-first.getDay());
+  const cap=computeCapacity(), moreTop=DAYNUM_H + cap*LANE_H;
+
+  let html='';
+  for(let w=0; w<6; w++){
+    const days=[]; for(let c=0;c<7;c++){ const d=new Date(gStart); d.setDate(gStart.getDate()+w*7+c); days.push(d); }
+    const lay=weekLayout(days, cap);
+    html+='<div class="wk">';
+    for(let c=0;c<7;c++){
+      const d=days[c], out=d.getMonth()!==focusMonth.getMonth();
+      const isToday=sameDay(d,today), isSel=sameDay(d,selDay), col=c===0?'sun':c===6?'sat':'';
+      let cls='cell'+(col?' '+col:'')+(out?' out':''); if(isToday) cls+=' today'; if(isSel&&!isToday) cls+=' sel';
+      html+=`<div class="${cls}" data-d="${ymd(d)}"><div class="dn"><b>${d.getDate()}</b></div>`;
+      if(!out && lay.overflow[c]>0) html+=`<div class="more" data-d="${ymd(d)}" style="top:${moreTop}px">+${lay.overflow[c]}개 더</div>`;
+      html+='</div>';
+    }
+    // 이벤트 바(절대배치) — 주 그리드 위에 겹쳐 표시
+    lay.visible.forEach(seg=>{
+      const left=seg.s/7*100, width=(seg.en-seg.s+1)/7*100, top=DAYNUM_H+seg.lane*LANE_H;
+      const style=`left:calc(${left}% + 3px);width:calc(${width}% - 6px);top:${top}px`;
+      if(seg.bar){
+        html+=`<div class="mbar fill" data-key="${esc(seg.e.key)}" style="${style};background:${seg.e.color}"><span class="t">${esc(seg.e.title)}</span></div>`;
+      } else {
+        const tm=seg.startH!=null?`<span class="tm">${fmtShort(seg.startH)}</span>`:'';
+        html+=`<div class="mbar chip" data-key="${esc(seg.e.key)}" style="${style}"><span class="sq" style="background:${seg.e.color}"></span>${tm}<span class="t">${esc(seg.e.title)}</span></div>`;
+      }
+    });
+    html+='</div>';
+  }
+  const grid=$('grid'); grid.innerHTML=html;
+  grid.querySelectorAll('.mbar').forEach(b=> b.addEventListener('click',(ev)=>{ ev.stopPropagation(); api.widget && api.widget.focusEvent(b.dataset.key); }));
+  grid.querySelectorAll('.more').forEach(m=> m.addEventListener('click',(ev)=>{ ev.stopPropagation(); const r=m.getBoundingClientRect(); openPeek(m.dataset.d, r.left, r.bottom+4); }));
+  grid.querySelectorAll('.cell').forEach(cell=>{
+    cell.addEventListener('click',()=>{ selDay=parseYmd(cell.dataset.d); render(); });
+    cell.addEventListener('dblclick',()=> api.widget && api.widget.newEvent(cell.dataset.d));
+  });
+}
+
+// +N 팝업(앱 day-peek 대응): 그날 전체 일정 리스트, 클릭 → 상세
+function openPeek(dayStr, x, y){
+  const d=parseYmd(dayStr), evs=evOnDay(d);
+  let h=`<div class="peekhd">${d.getMonth()+1}월 ${d.getDate()}일 · ${DOWS[d.getDay()]}요일</div>`;
+  evs.forEach(e=>{ const tm=e.allDay?'종일':fmtShort(e.startH);
+    h+=`<div class="peekrow" data-key="${esc(e.key)}"><span class="sq" style="background:${e.color}"></span><span class="pt">${esc(tm)}</span><span class="pn">${esc(e.title)}</span></div>`; });
+  const peek=$('peek'); peek.innerHTML=h; peek.style.display='block';
+  const pw=peek.offsetWidth, ph=peek.offsetHeight, vw=window.innerWidth, vh=window.innerHeight;
+  peek.style.left=Math.max(8,Math.min(x, vw-pw-8))+'px';
+  peek.style.top=Math.max(8,Math.min(y, vh-ph-8))+'px';
+  peek.querySelectorAll('.peekrow').forEach(r=> r.addEventListener('click',()=>{ api.widget && api.widget.focusEvent(r.dataset.key); closePeek(); }));
+}
+function closePeek(){ $('peek').style.display='none'; }
+document.addEventListener('mousedown',(ev)=>{ const p=$('peek'); if(p.style.display==='block' && !p.contains(ev.target) && !(ev.target.closest && ev.target.closest('.more'))) closePeek(); });
+
+// ---------- 미니 캘린더(앱 사이드바 미니캘 대응): 날짜+점, 클릭 → 앱에서 그 날짜 열기 ----------
+function renderMini(){
+  const today=new Date();
+  $('title').textContent = `${focusMonth.getFullYear()}년 ${focusMonth.getMonth()+1}월`;
+  const first=new Date(focusMonth.getFullYear(),focusMonth.getMonth(),1);
+  const gStart=new Date(first); gStart.setDate(1-first.getDay());
+  let html='<div class="mini"><div class="mrow mdow">';
+  DOWS.forEach((d,i)=>{ const c=i===0?'s':i===6?'t':''; html+=`<span class="${c}">${d}</span>`; });
+  html+='</div>';
+  for(let w=0;w<6;w++){ html+='<div class="mrow">';
+    for(let c=0;c<7;c++){ const d=new Date(gStart); d.setDate(gStart.getDate()+w*7+c);
+      const out=d.getMonth()!==focusMonth.getMonth(), isToday=sameDay(d,today), col=c===0?'sun':c===6?'sat':'';
+      const evs=out?[]:evOnDay(d);
+      let cls='mcell'+(col?' '+col:'')+(out?' out':'')+(isToday?' today':'');
+      const dots=evs.slice(0,4).map(e=>`<i style="background:${e.color}"></i>`).join('');
+      html+=`<div class="${cls}" data-d="${ymd(d)}"><b>${d.getDate()}</b><div class="mdots">${dots}</div></div>`;
+    } html+='</div>'; }
+  html+='</div>';
+  const grid=$('grid'); grid.innerHTML=html;
+  grid.querySelectorAll('.mcell').forEach(cell=> cell.addEventListener('click',()=>{ if(api.widget && api.widget.openDate) api.widget.openDate(cell.dataset.d); }));
+}
+
+// ---------- 아젠다: 현재 월이면 '오늘부터' 날짜별 리스트 + 현재시각 now-line. 클릭 → 상세 ----------
+function nowLineHtml(h){ return `<div class="agnow"><span class="agnowlbl">${fmtShort(h)}</span><span class="agnowbar"></span></div>`; }
+function renderAgenda(){
+  const today=new Date();
+  const y=focusMonth.getFullYear(), m=focusMonth.getMonth();
+  $('title').textContent = `${y}년 ${m+1}월`;
+  const isCur=(y===today.getFullYear() && m===today.getMonth());
+  const startDay=isCur?today.getDate():1;                 // 현재 월이면 오늘부터, 다른 월이면 1일부터
+  const lastDay=new Date(y,m+1,0).getDate();
+  const nowH=today.getHours()+today.getMinutes()/60;
+  let html='<div class="agenda">', any=false;
+  for(let dd=startDay; dd<=lastDay; dd++){
+    const d=new Date(y,m,dd); const evs=evOnDay(d); if(!evs.length) continue; any=true;
+    const isT=sameDay(d,today);
+    html+=`<div class="agday${isT?' t':''}"><span class="agdd">${dd}</span><span class="agdw">${DOWS[d.getDay()]}</span></div>`;
+    let nowDone=false;
+    evs.forEach(e=>{
+      if(isT && !nowDone && !e.allDay && e.startH!=null && e.startH>=nowH){ html+=nowLineHtml(nowH); nowDone=true; }
+      const past=isT && !e.allDay && e.endH!=null && e.endH<=nowH;
+      const cur=isT && !e.allDay && e.startH!=null && e.startH<=nowH && (e.endH==null || e.endH>nowH);
+      const tm=e.allDay?'종일':fmtShort(e.startH);
+      html+=`<div class="agrow${past?' past':''}${cur?' cur':''}" data-key="${esc(e.key)}"><span class="agsq" style="background:${e.color}"></span><span class="agtm">${esc(tm)}</span><span class="agtt">${esc(e.title)}</span></div>`;
+    });
+    if(isT && !nowDone && evs.some(e=>!e.allDay)) html+=nowLineHtml(nowH); // 오늘 시간일정 모두 지남 → 맨 아래
+  }
+  html += any ? '</div>' : '';
+  const grid=$('grid'); grid.innerHTML = any ? html : '<div class="agempty">다가오는 일정이 없습니다</div>';
+  grid.querySelectorAll('.agrow').forEach(r=> r.addEventListener('click',()=>{ if(api.widget) api.widget.focusEvent(r.dataset.key); }));
+}
+
+// ---------- 조작 ----------
+$('btnClose').addEventListener('click',()=> api.widget && api.widget.close(WID));
+$('prev').addEventListener('click',()=> gotoMonth(-1));
+$('next').addEventListener('click',()=> gotoMonth(1));
+$('today').addEventListener('click', gotoToday);
+if(api.widget && api.widget.onKind) api.widget.onKind((k)=>{ if(KINDS.includes(k)){ kind=k; render(); } }); // 설정에서 바꾼 종류 반영
+
+// ---------- 초기화 ----------
+(function initBgA(){ const v=parseInt(Q.get('bgA'),10); applyBgA(isNaN(v)?86:v); })();
+if(api.widget && api.widget.onBgA) api.widget.onBgA((v)=>applyBgA(v)); // 설정에서 조절 → 실시간 반영
+if(api.widget && api.widget.onStyle) api.widget.onStyle((s)=>{ if(s){ flat=!!s.flat; if(s.bgColor) bgColor=s.bgColor; applyTheme(); } }); // 단색 모드/배경색 실시간 반영
+if(api.widget && api.widget.onLocked) api.widget.onLocked((on)=>{ locked=!!on; applyLocked(); }); // 배경화면 모드 → 이동버튼 숨김 실시간
+if(api.widget && api.widget.setOpacity) api.widget.setOpacity(WID, 1); // 창 opacity는 1로(예전 설정 잔재 정규화)
+applyTheme(); applyLocked(); render(); requestFeed();
+setInterval(()=>{ render(); requestFeed(); }, 60000);  // 매분: now-line·오늘 롤오버 갱신 + 데이터 재요청
+window.addEventListener('focus',()=> requestFeed());
+let _rz; window.addEventListener('resize', ()=>{ clearTimeout(_rz); _rz=setTimeout(render, 90); }); // 크기 변경 → 밀도 재계산(#4)
+</script>
+</body>
+</html>

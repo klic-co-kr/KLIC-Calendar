@@ -1,0 +1,18 @@
+{
+  "name": "planb-calendar",
+  "version": "2.0.0",
+  "description": "PlanB Calendar — 데스크탑 앱 (Electron)",
+  "main": "src/main.js",
+  "author": "DASIDA7",
+  "license": "UNLICENSED",
+  "private": true,
+  "dependencies": {
+    "electron-log": "^5.4.4",
+    "electron-store": "^8.2.0",
+    "electron-updater": "^6.3.9",
+    "googleapis": "^144.0.0",
+    "ical.js": "^2.2.1",
+    "korean-lunar-calendar": "^0.4.0",
+    "undici": "^6.27.0"
+  }
+}

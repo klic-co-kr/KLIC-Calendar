@@ -1,0 +1,16 @@
+[package]
+name = "provider-google-tasks"
+version = "0.1.0"
+edition = "2021"
+
+# Google Tasks API adapter — TaskProvider 구현. OAuth 토큰은 provider-google TokenStore port 재사용.
+[dependencies]
+provider-api = { path = "../provider-api" }
+provider-google = { path = "../provider-google" }
+domain = { path = "../domain" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+
+[dev-dependencies]
+tempfile = "3"

@@ -1,0 +1,19 @@
+[package]
+name = "provider-google"
+version = "0.1.0"
+edition = "2021"
+
+# PRD §7: provider-* = provider-api + domain + HTTP/OAuth. googleapis SDK 금지 — 계약 문서 관측 기반 직접 구현.
+[dependencies]
+provider-api = { path = "../provider-api" }
+domain = { path = "../domain" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+base64 = "0.22"
+sha2 = "0.10"
+rand = "0.8"
+url = "2"
+
+[dev-dependencies]
+tempfile = "3"

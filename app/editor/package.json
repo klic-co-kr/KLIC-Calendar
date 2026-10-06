@@ -1,0 +1,22 @@
+{
+  "name": "calendar-note-editor",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/index.js --bundle --minify --format=iife --target=safari15,chrome100 --legal-comments=none --alias:@codemirror/lang-html=./src/html-stub.js --outfile=../assets/note_editor.js && node scripts/hash.js",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "dependencies": {
+    "@codemirror/commands": "6.11.1",
+    "@codemirror/lang-markdown": "6.5.2",
+    "@codemirror/language": "6.12.4",
+    "@codemirror/search": "6.7.2",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.43.13",
+    "@lezer/common": "1.5.3",
+    "@lezer/markdown": "1.7.2"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

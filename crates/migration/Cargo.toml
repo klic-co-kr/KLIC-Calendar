@@ -1,0 +1,19 @@
+[package]
+name = "migration"
+version = "0.1.0"
+edition = "2021"
+
+# PRD §7: storage·domain 경유. 레거시 Electron JSON(§28.2 인벤토리) → 신규 SQLite 이관.
+# §28 안전규칙: idempotent·원본 미삭제·기존값 보존(2회차 정본 규칙 §28-7)·개수 검증.
+[dependencies]
+domain = { path = "../domain" }
+storage = { path = "../storage" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+url = "2"
+# settings 마커 직접 기록 — storage 경유지만 write_tx 내부에서 SQL 필요(재수출 아님).
+rusqlite = "0.32"
+thiserror = "2"
+
+[dev-dependencies]
+tempfile = "3"

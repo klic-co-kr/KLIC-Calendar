@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+  @font-face{font-family:'Pretendard';font-weight:500;src:url('fonts/Pretendard-Medium.woff2') format('woff2');}
+  @font-face{font-family:'Pretendard';font-weight:700;src:url('fonts/Pretendard-Bold.woff2') format('woff2');font-display:swap;}
+  @font-face{font-family:'Pretendard';font-weight:800;src:url('fonts/Pretendard-ExtraBold.woff2') format('woff2');font-display:swap;}
+  @font-face{font-family:'PBEmoji';src:local('Apple Color Emoji'),local('Segoe UI Emoji'),local('Noto Color Emoji');unicode-range:U+203C,U+2049,U+20E3,U+2139,U+2194-2199,U+21A9-21AA,U+231A-231B,U+2328,U+23CF,U+23E9-23F3,U+23F8-23FA,U+24C2,U+25AA-25AB,U+25B6,U+25C0,U+25FB-25FE,U+2600-26FF,U+2700-27BF,U+2934-2935,U+2B00-2B55,U+3030,U+303D,U+3297,U+3299,U+FE0F,U+1F000-1FAFF,U+1F1E6-1F1FF;}
+  *{box-sizing:border-box;}
+  /* 앱 본체와 동일한 토큰 — 다크모드에서 흰 팝업/검정 글씨가 안 보이던 문제 방지 */
+  :root{ --card:#FFFFFF; --surface2:#F4F6FB; --line:#E4E7EF; --text:#2A2E3D; --text2:#4A4F60; --muted:#7A8092; }
+  html[data-theme="dark"]{ --card:#232838; --surface2:#2A3042; --line:#333A4D; --text:#E8EAF2; --text2:#C7CBD8; --muted:#8E94A6; }
+  html,body{margin:0;padding:0;background:transparent;overflow:hidden;font-family:'PBEmoji','Pretendard',-apple-system,'Segoe UI',system-ui,sans-serif;-webkit-user-select:none;cursor:default;color:var(--text);}
+  /* 카드 box-shadow(블러 38)가 창 경계에 안 잘리도록 여백 확보 — main.js positionToastWin의 PADR/PADB(30/46)와 일치시킬 것 */
+  #stack{padding:16px 30px 46px 30px;display:flex;flex-direction:column;gap:12px;}
+  .toast{width:360px;background:var(--card);border-radius:15px;box-shadow:0 16px 38px -10px rgba(10,12,24,.5);position:relative;opacity:0;transform:translateX(24px);transition:opacity .18s ease,transform .18s ease;}
+  .toast.in{opacity:1;transform:translateX(0);}
+  .pad{padding:11px 14px 14px;cursor:pointer;}
+  /* 헤더 */
+  .thead{display:flex;align-items:center;gap:7px;margin-bottom:10px;}
+  .brand{font-size:12px;font-weight:500;color:var(--muted);}
+  .when{margin-left:auto;font-size:12px;font-weight:700;color:#5B6CF0;white-space:nowrap;}
+  .x{width:22px;height:22px;border-radius:7px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:15px;line-height:0;cursor:pointer;margin-left:6px;}
+  .x:hover{background:var(--surface2);color:var(--text2);}
+  /* 본문 */
+  .body{display:flex;align-items:center;gap:13px;}
+  .date{width:50px;height:50px;border-radius:12px;background:var(--surface2);display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none;}
+  .dnum{font-size:24px;font-weight:800;line-height:1;letter-spacing:0;color:var(--text);}
+  .dow{font-size:11px;font-weight:500;line-height:1;margin-top:3px;color:var(--text2);}
+  .info{flex:1;min-width:0;}
+  .title{font-size:15px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text);}
+  .meta{font-size:12px;color:var(--muted);margin-top:3px;display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .meta svg{flex:none;}
+  /* 액션 */
+  .snz{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;flex:none;}
+  .snzMain{height:34px;padding:0 12px;display:flex;align-items:center;font-size:12px;font-weight:700;color:var(--text2);white-space:nowrap;cursor:pointer;}
+  .snzMain:hover{background:var(--surface2);}
+  .snzCh{width:28px;height:34px;display:flex;align-items:center;justify-content:center;border-left:1px solid var(--line);cursor:pointer;}
+  .snzCh:hover{background:var(--surface2);}
+  .pillJoin{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 15px;border-radius:9px;background:#1F8A5B;color:#fff;font-size:12px;font-weight:700;cursor:pointer;flex:none;}
+  .pop{position:absolute;right:14px;bottom:56px;z-index:5;background:var(--card);border:1px solid var(--line);border-radius:11px;box-shadow:0 14px 34px -10px rgba(10,12,24,.45);padding:5px;min-width:120px;}
+  .pop.hidden{display:none;}
+  .pop .opt{font-size:13px;color:var(--text);padding:8px 11px;border-radius:7px;cursor:pointer;}
+  .pop .opt:hover{background:var(--surface2);}
+  .more{width:360px;height:30px;border-radius:9px;background:var(--card);box-shadow:0 8px 20px -10px rgba(10,12,24,.4);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--text2);cursor:pointer;}
+</style></head>
+<body>
+<div id="stack"></div>
+<script>
+  const VIDEO_BLUE='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5B6CF0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"></path><rect x="1" y="5" width="15" height="14" rx="2"></rect></svg>';
+  const VIDEO_WHITE='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"></path><rect x="1" y="5" width="15" height="14" rx="2"></rect></svg>';
+  const PIN='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#9AA0B0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>';
+  const CARET='<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#9499AB" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg>';
+  const SNOOZE_OPTS=[['5','5분'],['10','10분'],['30','30분'],['60','1시간'],['start','시작 때']];
+  const DEPART_SNOOZE=[['5','5분'],['10','10분'],['30','30분'],['60','1시간']];
+  const XW='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"></path></svg>';
+  const SEND='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l19-9-9 19-2-8-8-2z"></path></svg>';
+  const CARB='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17H3v-5l2-5h9l4 5h2v5h-2"></path><circle cx="7.5" cy="17" r="1.6"></circle><circle cx="16.5" cy="17" r="1.6"></circle></svg>';
+  const esc=(s)=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  let items=[];           // 메인이 보낸 목록
+  let expanded=false;     // "더 보기" 펼침
+  let paused=false;       // 마우스 호버 시 타이머 정지
+  const rendered=new Set();
+  const timers={};
+
+  function act(p){ try{ window.toastAPI.action(p); }catch(_){}}
+  function clearTimers(){ for(const k in timers){ clearTimeout(timers[k]); delete timers[k]; } }
+  function scheduleTimers(){ clearTimers(); if(paused) return;
+    for(const it of items){ if(it.autoMs && it.autoMs>0){ timers[it.id]=setTimeout(()=>act({type:'close',id:it.id}), it.autoMs); } } }
+
+  // 출발 알림 지도 스트립(코스업 회전: 왼쪽 출발/오른쪽 목적지) + 텍스트 오버레이.
+  function mapStripHTML(it){
+    const acc=esc(it.badgeBg||it.accent||'#2F6BE4');
+    const etaC=it.isWarn?'#FFD7B0':'#fff';
+    const xbtn=`<span data-act="close" style="position:absolute;right:10px;top:9px;color:#fff;cursor:pointer;opacity:.9;display:flex;">${XW}</span>`;
+    const from=`<div style="position:absolute;left:12px;bottom:18px;color:#fff;font-size:11px;font-weight:700;opacity:.96;text-shadow:0 1px 3px rgba(0,0,0,.6);max-width:210px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(it.fromLine||'')}</div>`;
+    const eta=`<div style="position:absolute;right:12px;bottom:16px;color:${etaC};font-size:17px;font-weight:800;text-shadow:0 1px 3px rgba(0,0,0,.6);">${esc(it.etaText||'')}</div>`;
+    const scrim=`<div style="position:absolute;left:0;right:0;bottom:0;height:64px;background:linear-gradient(180deg,transparent,rgba(10,14,24,.62));"></div>`;
+    const fade=`<div style="position:absolute;left:0;right:0;bottom:0;height:18px;background:linear-gradient(180deg,transparent,var(--card));pointer-events:none;"></div>`;
+    const m=it.map;
+    // 나침반: 코스업 회전(rot)만큼 로즈를 돌려 실제 북(N)을 가리킴. 배경 원은 고정, 바늘/N만 회전.
+    const rot=(m&&typeof m.rot==='number')?m.rot:0;
+    const compass=`<div style="position:absolute;left:12px;top:11px;width:26px;height:26px;border-radius:50%;background:rgba(18,22,32,.5);box-shadow:0 1px 4px rgba(0,0,0,.35);">`
+      +`<div style="position:absolute;inset:0;transform:rotate(${rot}deg);">`
+      +`<svg width="26" height="26" viewBox="0 0 26 26"><polygon points="13,4.5 10,14 16,14" fill="#E85D5D"></polygon><polygon points="13,21.5 10,14 16,14" fill="#fff" opacity=".8"></polygon></svg>`
+      +`<span style="position:absolute;top:0px;left:50%;transform:translateX(-50%);font-size:8px;line-height:1;font-weight:700;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5);">N</span>`
+      +`</div></div>`;
+    if(!m||!m.tiles||!m.tiles.length){
+      return `<div style="height:104px;position:relative;overflow:hidden;border-radius:14px 14px 0 0;transform:translateZ(0);background:var(--surface2,#EAEDF4);">${scrim}${fade}${xbtn}${from}${eta}</div>`;
+    }
+    const tiles=(m.tiles||[]).map(t=>`<img src="${t.src}" style="position:absolute;left:${t.left};top:${t.top};width:256px;height:256px;max-width:none;">`).join('');
+    const halo=(m.segs||[]).map(s=>`<polyline points="${s.pts}" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></polyline>`).join('');
+    const seg=(m.segs||[]).map(s=>`<polyline points="${s.pts}" fill="none" stroke="${esc(s.color)}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"></polyline>`).join('');
+    const layer=`<div style="position:absolute;left:${m.layerLeft}px;top:${m.layerTop}px;width:${m.S}px;height:${m.S}px;transform:rotate(${m.rot}deg);transform-origin:center center;">${tiles}<svg width="${m.S}" height="${m.S}" style="position:absolute;left:0;top:0;overflow:visible;">${halo}${seg}</svg></div>`;
+    const mkc=esc(it.accent||'#2F6BE4');  // 마커는 앱 강조색 고정(상태색 아님)
+    const op=m.originPin||{x:30,y:80}, dp=m.destPin||{x:320,y:24};
+    // 출발지 = 내비게이션 화살표 / 목적지 = 핀
+    const originDot=`<span style="position:absolute;left:${op.x}px;top:${op.y}px;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 2px rgba(0,0,0,.45));"><svg width="20" height="20" viewBox="0 0 24 24" fill="${mkc}" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"></polygon></svg></span>`;
+    const destPin=`<span style="position:absolute;left:${dp.x}px;top:${dp.y}px;transform:translate(-50%,-100%);filter:drop-shadow(0 1px 2px rgba(0,0,0,.45));"><svg width="22" height="22" viewBox="0 0 24 24" fill="${mkc}" stroke="#fff" stroke-width="1.5"><path d="M12 21s7-6.3 7-11a7 7 0 1 0-14 0c0 4.7 7 11 7 11z"></path><circle cx="12" cy="10" r="2.4" fill="#fff" stroke="none"></circle></svg></span>`;
+    return `<div style="height:104px;position:relative;overflow:hidden;border-radius:14px 14px 0 0;transform:translateZ(0);">${layer}${scrim}${fade}${originDot}${destPin}${compass}${xbtn}${from}${eta}</div>`;
+  }
+  // 트래픽 바: 출발(왼쪽) → 도착(오른쪽), 구간별 실시간 교통색. (지도 대신)
+  function trafficBarHTML(it){
+    const segs=it.bar||[];
+    if(!segs.length) return '';
+    const fill=segs.map(s=>`<div style="width:${s.pct}%;background:${esc(s.color)};"></div>`).join('');
+    return `<div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-size:11px;font-weight:700;">
+        <span style="color:var(--text2);display:inline-flex;align-items:center;gap:4px;"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg>출발</span>
+        ${it.etaText?`<span style="color:${esc(it.etaColor||'var(--muted)')};">${esc(it.etaText)}</span>`:''}
+        <span style="color:var(--text2);display:inline-flex;align-items:center;gap:4px;">도착<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg></span>
+      </div>
+      <div style="display:flex;height:10px;border-radius:6px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06);">${fill}</div>
+    </div>`;
+  }
+  function departCardHTML(it){
+    const acc=esc(it.accent||it.badgeBg||'#2F6BE4');  // 길찾기(액션)는 앱 강조색
+    const pop=DEPART_SNOOZE.map(o=>`<div class="opt" data-act="snooze" data-min="${o[0]}">${o[1]}</div>`).join('');
+    const hasBar=!!(it.bar&&it.bar.length);
+    return `<div class="toast" data-id="${esc(it.id)}">
+      <div class="pad" data-act="open" style="padding:0;">
+        <div class="thead" style="padding:11px 14px 0;margin-bottom:0;"><span class="brand">PlanB</span><span class="x" data-act="close" style="margin-left:auto;">×</span></div>
+        ${hasBar?`<div style="padding:9px 14px 0;">${trafficBarHTML(it)}</div>`:''}
+        <div style="padding:${hasBar?'11px':'8px'} 14px 13px;">
+          <div class="title">${esc(it.title||'일정')}</div>
+          <div class="place">${esc(it.metaLine||'')}</div>
+          ${it.subLine?`<div style="font-size:13px;font-weight:700;color:${esc(it.subColor||'var(--text2)')};margin-top:3px;">${esc(it.subLine)}</div>`:''}
+          <div style="display:flex;align-items:center;gap:8px;margin-top:12px;">
+            <div data-act="navigate" style="height:33px;padding:0 14px;border-radius:8px;background:${acc};color:#fff;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px;cursor:pointer;">${SEND}길찾기</div>
+            <div class="snz" style="margin-left:auto;"><div class="snzMain" data-act="snooze" data-min="10">${esc(it.snoozeLabel||'미루기')}</div><div class="snzCh" data-act="snoozeMenu">${CARET}</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pop hidden">${pop}</div>
+    </div>`;
+  }
+
+  function cardHTML(it){
+    if(it.kind==='departure') return departCardHTML(it);
+    const dc=esc(it.dowColor||'#2A2E3D');
+    let meta;
+    if(it.isVideo){ meta=`${VIDEO_BLUE}<span style="color:#5B6CF0;font-weight:700;flex:none;">${esc(it.providerName)}</span><span style="overflow:hidden;text-overflow:ellipsis;"> · ${esc(it.timeStr)}</span>`; }
+    else if(it.loc){ meta=`${PIN}<span style="overflow:hidden;text-overflow:ellipsis;">${esc(it.loc)} · ${esc(it.timeStr)}</span>`; }
+    else { meta=`<span style="overflow:hidden;text-overflow:ellipsis;">${esc(it.timeStr)}${it.acctName?(' · '+esc(it.acctName)):''}</span>`; }
+    const action = it.isVideo
+      ? `<div class="pillJoin" data-act="join">${VIDEO_WHITE}참여</div>`
+      : `<div class="snz"><div class="snzMain" data-act="snooze" data-min="10">10분 미루기</div><div class="snzCh" data-act="snoozeMenu">${CARET}</div></div>`;
+    return `<div class="toast" data-id="${esc(it.id)}">
+      <div class="pad" data-act="open">
+        <div class="thead">
+          <span class="brand">PlanB</span>
+          <span class="when" style="color:${esc(it.accent||'#5B6CF0')};">${esc(it.whenLabel||'')}</span>
+          <span class="x" data-act="close">×</span>
+        </div>
+        <div class="body">
+          <div class="date"><span class="dnum" style="color:${dc};">${esc(it.dayNum||'')}</span><span class="dow">${esc(it.dow||'')}</span></div>
+          <div class="info"><div class="title">${esc(it.title||'일정')}</div><div class="meta">${meta}</div></div>
+          ${action}
+        </div>
+      </div>
+      <div class="pop hidden">${SNOOZE_OPTS.map(o=>`<div class="opt" data-act="snooze" data-min="${o[0]}">${o[1]}</div>`).join('')}</div>
+    </div>`;
+  }
+
+  function render(){
+    // 앱 테마를 그대로 반영(가장 최근 토스트 기준) — 다크모드 가독성
+    const th=(items[0]&&items[0].theme==='dark')?'dark':'light';
+    document.documentElement.setAttribute('data-theme', th);
+    const stack=document.getElementById('stack');
+    const show = expanded ? items : items.slice(0,3);
+    const hidden = items.length - show.length;
+    let html = show.map(cardHTML).join('');
+    if(hidden>0) html += `<div class="more" data-act="more">알림 ${hidden}개 더 보기 ▾</div>`;
+    stack.innerHTML = html;
+    stack.querySelectorAll('.toast').forEach(el=>{
+      const id=el.getAttribute('data-id');
+      if(rendered.has(id)){ el.classList.add('in'); }
+      else { requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('in'))); rendered.add(id); }
+    });
+    for(const id of Array.from(rendered)){ if(!items.some(i=>i.id===id)) rendered.delete(id); }
+    scheduleTimers();
+    reportHeight();
+  }
+
+  function reportHeight(){
+    requestAnimationFrame(()=>{
+      const stack=document.getElementById('stack');
+      stack.style.paddingTop='16px';                 // 기본값(#stack 상단 패딩)으로 리셋 후 측정
+      const sr=stack.getBoundingClientRect();
+      let over=0;                                     // 열린 팝오버가 stack 위로 넘친 양
+      stack.querySelectorAll('.pop:not(.hidden)').forEach(pop=>{ const r=pop.getBoundingClientRect(); over=Math.max(over, sr.top-r.top); });
+      if(over>0) stack.style.paddingTop=(10+over+8)+'px';  // 그만큼 상단 여백 확보 → 창이 위로 커져 안 잘림
+      const h=stack.offsetHeight;
+      act({type:'resize',height:h});
+    });
+  }
+
+  // 이벤트 위임
+  document.addEventListener('click',(e)=>{
+    const t=e.target.closest('[data-act]'); if(!t) return;
+    const card=t.closest('.toast'); const id=card?card.getAttribute('data-id'):null;
+    const a=t.getAttribute('data-act');
+    if(a==='more'){ expanded=true; render(); return; }
+    if(a==='snoozeMenu'){ e.stopPropagation(); const pop=card.querySelector('.pop'); const open=!pop.classList.contains('hidden');
+      document.querySelectorAll('.pop').forEach(p=>p.classList.add('hidden')); if(!open) pop.classList.remove('hidden'); reportHeight(); return; }
+    if(a==='open'){ act({type:'open',id}); return; }
+    if(a==='join'){ e.stopPropagation(); act({type:'join',id}); return; }
+    if(a==='navigate'){ e.stopPropagation(); act({type:'navigate',id}); return; }
+    if(a==='close'){ e.stopPropagation(); act({type:'close',id}); return; }
+    if(a==='snooze'){ e.stopPropagation(); const min=t.getAttribute('data-min'); act({type:'snooze',id,min}); return; }
+  });
+  // 호버 시 자동 닫힘 일시정지
+  document.addEventListener('mouseenter',()=>{ paused=true; clearTimers(); },true);
+  document.body.addEventListener('mouseleave',()=>{ paused=false; scheduleTimers(); });
+
+  window.toastAPI.onToasts((list)=>{ items=Array.isArray(list)?list:[]; if(items.length<=3) expanded=false; render(); });
+</script>
+</body></html>

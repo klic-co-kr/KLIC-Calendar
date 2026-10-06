@@ -1,0 +1,17 @@
+[package]
+name = "provider-caldav"
+version = "0.1.0"
+edition = "2021"
+
+# PRD §7: provider-* = provider-api + domain + HTTP. CalDAV(네이버·iCloud) — RFC 4791.
+# iCalendar 파싱·정규화는 provider-ics를 재사용한다(중복 파서 금지).
+[dependencies]
+provider-api = { path = "../provider-api" }
+domain = { path = "../domain" }
+provider-ics = { path = "../provider-ics" }
+quick-xml = "0.37"
+base64 = "0.22"
+url = "2"
+serde_json = "1"
+
+[dev-dependencies]

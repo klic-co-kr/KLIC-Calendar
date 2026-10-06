@@ -1,0 +1,72 @@
+[package]
+name = "calendar"
+version = "0.1.0"
+edition = "2021"
+
+# PRD §6: app = composition root — application·platform·storage·provider 조립(호출 아닌 조립만, §7).
+[[bin]]
+name = "calendar"
+path = "src/main.rs"
+
+[features]
+# F12 WKWebView 검사기(디버그 개발용 — release는 --no-default-features).
+default = ["devtools"]
+devtools = ["dioxus/devtools"]
+# UI 기계 검증 브리지(계획 2026-09-14) — ego-browser 드라이버용.
+# cargo run -p calendar --features uitest -- --ui-test
+uitest = ["dep:tempfile"]
+
+[dependencies]
+dioxus = { version = "0.7", features = ["desktop"] }
+application = { path = "../crates/application" }
+domain = { path = "../crates/domain" }
+storage = { path = "../crates/storage" }
+provider-api = { path = "../crates/provider-api" }
+# ICS 내보내기(순수 직렬화만 사용 — HTTP 경로 미호출).
+provider-ics = { path = "../crates/provider-ics" }
+# 계정 연동 — Google(OAuth PKCE)·CalDAV(네이버) provider 조립.
+provider-google = { path = "../crates/provider-google" }
+provider-caldav = { path = "../crates/provider-caldav" }
+url = "2"
+unicode-segmentation = "=1.13.3"
+# OS 로케일 → 루트 lang(한자 통합 자형 선택 — 스펙 3.8d).
+sys-locale = "=0.3.2"
+# 노트 첨부 파일 선택 — dioxus 파일 입력의 macOS 필터 결함 회피(external::pick_files).
+rfd = "=0.17.2"
+ulid = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+chrono = "0.4"
+# 노트 뷰어 — 마크다운(GFM 표·체크·취소선) → HTML, 인라인 HTML은 ammonia로 살균(스크립트·on* 제거).
+pulldown-cmark = { version = "=0.13.4", default-features = false, features = ["html"] }
+ammonia = "=4.2.0"
+# 붙여넣은 클립보드 이미지(data URL) 디코드.
+ai = { path = "../crates/ai" }
+tooling = { path = "../crates/tooling" }
+base64 = "=0.22.1"
+platform = { path = "../crates/platform" }
+migration = { path = "../crates/migration" }
+# uitest 전용 — 임시 데이터 루트.
+tempfile = { version = "3", optional = true }
+# 토스트 자동 소멸 타이머·mpsc drain 폴링의 async sleep용. dioxus-desktop이
+# tokio_runtime(기본 feature)으로 가져오는 tokio 1.x와 통합된다(spike 선례 —
+# time만 명시. rt는 미사용 — D-II 리뷰 LOW에서 제거 판정).
+tokio = { version = "1.40", default-features = false, features = ["time"] }
+
+[target.'cfg(windows)'.dependencies]
+# 토스트 창 균일 알파(LWA_ALPHA)·HWND 재포장(D-3b) — 스파이크 실측 버전.
+windows = { version = "0.58", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
+
+# macOS 최소 네이티브 메뉴(NSMenu) — wry 0.45 key_down의
+# performKeyEquivalent가 mainMenu nil 앱에서 널 역참조로 abort하는
+# 결함 방어(Option 조합 키 등가). muda 미사용 — 트레이 muda 0.15.3과
+# Obj-C 클래스 등록 충돌 회피.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc = "0.2"
+# 위젯 오버레이 NSWindow alphaValue(peekaboo식 투명도·hover-reveal).
+platform-macos = { path = "../crates/platform-macos" }
+
+[dev-dependencies]
+tempfile = "3"
+# Test hash verification bundle (editor_bridge) — exact version pinning (global constraints).
+sha2 = "=0.10.9"

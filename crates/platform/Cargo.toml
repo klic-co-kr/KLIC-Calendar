@@ -1,0 +1,18 @@
+[package]
+name = "platform"
+version = "0.1.0"
+edition = "2021"
+
+# 공통 OS abstraction — Overlay Port(§12.3, Phase 6 P2)와 OS 알림 폴백
+# (os_notification, D-3b) seam.
+
+[target.'cfg(windows)'.dependencies]
+# Windows WinRT 토스트(D-3b) + 위젯 창 조작(§12.3 overlay, P2).
+# feature는 windows-0.58 Cargo.toml에서 확인.
+windows = { version = "0.58", features = [
+    "Win32_Foundation",
+    "Win32_System_Com",
+    "Win32_UI_WindowsAndMessaging",
+    "UI_Notifications",
+    "Data_Xml_Dom",
+] }

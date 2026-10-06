@@ -1,0 +1,4 @@
+[2026-09-08T17:03:07.932073700+00:00] BOOT_RESTORE mode=Disabled placement_saved=false
+[2026-09-08T18:30:11.118213100+00:00] QUEUE_IMPL=sqlite
+[2026-09-08T18:30:11.144935200+00:00] BOOT_RESTORE mode=Widget placement_saved=true
+[2026-09-08T18:30:13.822084200+00:00] WIDGET_CREATED frameless skip_taskbar=true

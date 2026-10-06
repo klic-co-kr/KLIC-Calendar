@@ -1,0 +1,17 @@
+[package]
+name = "provider-ics"
+version = "0.1.0"
+edition = "2021"
+
+# PRD §7: provider-* 허용 의존 = provider-api + domain + HTTP. Provider SDK·Dioxus·OS 금지.
+# ureq = 동기 HTTP(토큰 없음) — §9.4 HttpTransport port의 ICS용 실구현 제공.
+[dependencies]
+provider-api = { path = "../provider-api" }
+domain = { path = "../domain" }
+ureq = "2"
+chrono = "0.4"
+serde = { version = "1", features = ["derive"] }
+thiserror = "2"
+
+[dev-dependencies]
+tempfile = "3"
