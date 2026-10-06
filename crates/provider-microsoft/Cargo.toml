@@ -2,6 +2,7 @@
 name = "provider-microsoft"
 version = "0.1.0"
 edition = "2021"
+license.workspace = true
 
 # MS Graph adapter — PKCE 공개 클라이언트 + delta sync + Prefer: outlook.timezone 흡수.
 [dependencies]

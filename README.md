@@ -53,3 +53,13 @@ crates/ai                AI 패널 백엔드
 docs/                    설계 문서·계획·스크린샷 에셋
 tools/                   ui-verify 드라이버, mock 계정 서버 등 보조 도구
 ```
+
+## 라이선스
+
+**Modified MIT + Commons Clause + Media Restrictions** (전문: [`LICENSE`](./LICENSE)). MIT 권한 부여 + 다음 제약:
+
+1. **Commons Clause** — Software를 유료/consideration으로 제3자에게 제공(SaaS·호스팅·white-label·rebrand 포함)하는 **판매 금지**. 즉 OSI 정의의 "오픈소스"가 아니라 **source-available**.
+2. **Media Restriction** — 저작권자 사전 서면 동의 없이 Software 소스코드·UI·파생물로 **공개 미디어 콘텐츠**(YouTube·Twitch·블로그 등에서의 방송·데모·리뷰·분석, 특히 타인 소유를 암시하는 상업/자기홍보 목적) 생성 금지.
+3. 위반 시 권리 즉시 종료 · DMCA Takedown / YouTube Copyright Strike 등 집행.
+
+Copyright © 2026 KLIC Co., Ltd.

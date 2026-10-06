@@ -2,6 +2,7 @@
 name = "provider-caldav"
 version = "0.1.0"
 edition = "2021"
+license.workspace = true
 
 # PRD §7: provider-* = provider-api + domain + HTTP. CalDAV(네이버·iCloud) — RFC 4791.
 # iCalendar 파싱·정규화는 provider-ics를 재사용한다(중복 파서 금지).

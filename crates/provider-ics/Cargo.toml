@@ -2,6 +2,7 @@
 name = "provider-ics"
 version = "0.1.0"
 edition = "2021"
+license.workspace = true
 
 # PRD §7: provider-* 허용 의존 = provider-api + domain + HTTP. Provider SDK·Dioxus·OS 금지.
 # ureq = 동기 HTTP(토큰 없음) — §9.4 HttpTransport port의 ICS용 실구현 제공.

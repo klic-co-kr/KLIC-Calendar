@@ -2,6 +2,7 @@
 name = "provider-google-tasks"
 version = "0.1.0"
 edition = "2021"
+license.workspace = true
 
 # Google Tasks API adapter — TaskProvider 구현. OAuth 토큰은 provider-google TokenStore port 재사용.
 [dependencies]

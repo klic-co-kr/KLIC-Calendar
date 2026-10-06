@@ -2,6 +2,7 @@
 name = "application"
 version = "0.1.0"
 edition = "2021"
+license.workspace = true
 
 # PRD §7: application 허용 = domain + port interfaces(provider-api·storage 포함).
 # Dioxus·구체 HWND/NSWindow·특정 Provider SDK 금지. async runtime 최소 — std::thread 선호(§7.1).

@@ -2,6 +2,7 @@
 name = "storage"
 version = "0.1.0"
 edition = "2021"
+license.workspace = true
 
 # PRD §7: storage 허용 의존 = domain + SQLite. Dioxus/Provider SDK 금지.
 # async는 §7.1: rusqlite는 동기 API — spawn_blocking 래퍼에서만 async 경계 통과.

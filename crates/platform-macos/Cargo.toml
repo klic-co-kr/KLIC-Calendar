@@ -2,6 +2,7 @@
 name = "platform-macos"
 version = "0.1.0"
 edition = "2021"
+license.workspace = true
 
 # macOS stub — Phase 1 완료조건: cargo check --target aarch64-apple-darwin 상시 통과 (PRD §17.1)
 [dependencies]

@@ -2,6 +2,7 @@
 name = "migration"
 version = "0.1.0"
 edition = "2021"
+license.workspace = true
 
 # PRD §7: storage·domain 경유. 레거시 Electron JSON(§28.2 인벤토리) → 신규 SQLite 이관.
 # §28 안전규칙: idempotent·원본 미삭제·기존값 보존(2회차 정본 규칙 §28-7)·개수 검증.

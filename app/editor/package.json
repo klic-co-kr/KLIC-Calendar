@@ -1,6 +1,7 @@
 {
   "name": "calendar-note-editor",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "scripts": {
     "build": "esbuild src/index.js --bundle --minify --format=iife --target=safari15,chrome100 --legal-comments=none --alias:@codemirror/lang-html=./src/html-stub.js --outfile=../assets/note_editor.js && node scripts/hash.js",

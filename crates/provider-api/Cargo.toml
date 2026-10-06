@@ -2,6 +2,7 @@
 name = "provider-api"
 version = "0.1.0"
 edition = "2021"
+license.workspace = true
 
 # PRD §7: provider-api 허용 의존 = domain (+trait용 async-trait). 특정 Provider SDK 금지.
 # chrono 타입은 domain 재수출(`domain::chrono`)로만 쓴다 — 직접 의존 금지(§7 정합).

@@ -2,6 +2,7 @@
 name = "platform"
 version = "0.1.0"
 edition = "2021"
+license.workspace = true
 
 # 공통 OS abstraction — Overlay Port(§12.3, Phase 6 P2)와 OS 알림 폴백
 # (os_notification, D-3b) seam.

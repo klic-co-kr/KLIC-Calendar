@@ -2,6 +2,7 @@
 name = "calendar"
 version = "0.1.0"
 edition = "2021"
+license.workspace = true
 
 # PRD §6: app = composition root — application·platform·storage·provider 조립(호출 아닌 조립만, §7).
 [[bin]]
